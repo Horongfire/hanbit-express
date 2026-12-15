@@ -933,7 +933,7 @@ for(let c=0;c<NC;c++){const g=new T.Group();g.position.x=carX(c);scene.add(g);co
  const tail=nose.clone();tail.rotation.z=Math.PI/2;tail.position.x=carX(NC-1)-CAR/2;scene.add(tail);
  const wsM=new T.MeshLambertMaterial({color:'#1b2030'});const ws=new T.Mesh(new T.SphereGeometry(1.62,24,8,0,Math.PI*2,Math.PI*.12,Math.PI*.16),wsM);ws.scale.copy(nose.scale);ws.rotation.copy(nose.rotation);ws.position.copy(nose.position);scene.add(ws)}
 
-const NOSE=scene.children.slice(ext0).filter(o=>!(o.isGroup));
+const NOSE=scene.children.slice(ext0).filter(o=>!(o.isGroup));[...SHELL,...NOSE].forEach(o=>o.visible=false);let shellBack=()=>{if(!glbOn)[...SHELL,...NOSE].forEach(o=>o.visible=true)};setTimeout(()=>shellBack(),12000);
 /* real train models: opaque bodies, roof cut away when you look inside */
 renderer.localClippingEnabled=true;const cutP=new T.Plane(new T.Vector3(0,-1,0),1e4);let cutGoal=1e4,glbOn=false;const GW=[];window.__cut=cutP;
 if(T.GLTFLoader){const pm=new T.PMREMGenerator(renderer);
@@ -944,8 +944,8 @@ if(T.GLTFLoader){const pm=new T.PMREMGenerator(renderer);
   if(/Glass/.test(m.name)){m.color.set('#1d2a3a');m.opacity=.35;m.transparent=true;m.depthWrite=false;m.metalness=.6;m.roughness=.05}
   if(/Color_WH/.test(m.name)){m.color.setRGB(.82,.84,.86);m.roughness=.38;m.metalness=.1;m.envMapIntensity=.8}});
  let got=0;const done=()=>{if(++got<2)return;glbOn=true;[...SHELL,...NOSE].forEach(o=>o.visible=false)};
- L.load('assets/train-head.glb',g=>{fix(g.scene);const k=1.44;[0,NC-1].forEach((c,j)=>{const o=j?g.scene.clone():g.scene;const w=new T.Group();w.add(o);o.position.set(0,-1.11,.5);w.scale.setScalar(k);w.rotation.y=j?-Math.PI/2:Math.PI/2;w.position.set(carX(c),FY,0);scene.add(w);GW[c]=w});done()},undefined,()=>{});
- L.load('assets/train-car.glb',g=>{fix(g.scene);for(let c=1;c<NC-1;c++){const o=c>1?g.scene.clone():g.scene;const w=new T.Group();w.add(o);o.position.set(0,-1.99,3.07);w.scale.set(.8,.8,.88);w.rotation.y=Math.PI/2;w.position.set(carX(c),FY,0);scene.add(w);GW[c]=w}done()},undefined,()=>{})}
+ L.load('assets/train-head.glb',g=>{fix(g.scene);const k=1.44;[0,NC-1].forEach((c,j)=>{const o=j?g.scene.clone():g.scene;const w=new T.Group();w.add(o);o.position.set(0,-1.11,.5);w.scale.setScalar(k);w.rotation.y=j?-Math.PI/2:Math.PI/2;w.position.set(carX(c),FY,0);scene.add(w);GW[c]=w});done()},undefined,()=>shellBack());
+ L.load('assets/train-car.glb',g=>{fix(g.scene);for(let c=1;c<NC-1;c++){const o=c>1?g.scene.clone():g.scene;const w=new T.Group();w.add(o);o.position.set(0,-1.99,3.07);w.scale.set(.8,.8,.88);w.rotation.y=Math.PI/2;w.position.set(carX(c),FY,0);scene.add(w);GW[c]=w}done()},undefined,()=>shellBack())}else shellBack();
 /* seats: merged cushion+back geometry */
 function seatGeometry(){const a=new T.BoxGeometry(.5,.14,.5).toNonIndexed();a.translate(0,.45,0);const b=new T.BoxGeometry(.5,.75,.12).toNonIndexed();b.translate(0,.88,-.22);const arm=new T.BoxGeometry(.06,.25,.45).toNonIndexed();arm.translate(-.26,.62,0);
  const g=new T.BufferGeometry();const cat=k=>{const o=[a,b,arm].map(x=>Array.from(x.attributes[k].array));return new T.Float32BufferAttribute([].concat(...o),3)};g.setAttribute('position',cat('position'));g.setAttribute('normal',cat('normal'));return g}
