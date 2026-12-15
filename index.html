@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hanbit Express seat preview booking</title>
+<meta name="claude:search" content="Concept demo of a booking site for a fictional high-speed train, Hanbit Express. A roofless 3D train runs through a sunset landscape; pick a car, tap seats in 3D to select them, then sit in a seat to preview the moving view out the window. Train ticketing, interactive seat map, Three.js website.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:dark;--bg:#0d0c10;--ink:#f1efec;--mut:#a39f9a;--line:rgba(241,239,236,.12);--acc:#3d7bff;--card:#16151a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard Variable",Pretendard,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.025em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:relative;height:100svh;min-height:600px;overflow:hidden;background:#2a1f2e}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0d0c10b0,#0d0c1000 46%),linear-gradient(0deg,#0d0c1099,#0d0c1000 28%);z-index:1;transition:opacity .5s}
+#stage.inside::after{opacity:.3}
+.top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:16px;padding:16px 24px;z-index:5}
+.logo{display:flex;align-items:center;gap:10px;font-weight:850;font-size:18px}
+.logo i{width:30px;height:14px;border-radius:14px 4px 4px 14px;background:linear-gradient(90deg,#fff 60%,var(--acc) 60%);display:block}
+.menu{display:flex;gap:22px;margin-left:24px;font-size:15px;color:var(--mut)}
+.menu a{color:inherit;text-decoration:none}.menu a:hover{color:var(--ink)}
+.trip{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px;background:#ffffff14;border:1px solid var(--line);padding:8px 14px;border-radius:999px;backdrop-filter:blur(8px)}
+.trip b{color:#9cbcff}
+.copy{position:absolute;left:24px;bottom:150px;max-width:540px;z-index:4;transition:opacity .5s,transform .5s;pointer-events:none}
+.copy h1{font-size:clamp(38px,6vw,74px);font-weight:850;line-height:1.02}
+.copy p{color:#e2ddd8;font-size:17px;margin:16px 0 0;max-width:430px}
+.copy small{display:block;margin-top:14px;color:var(--mut);font-size:13px}
+.inside .copy{opacity:0;transform:translateY(16px)}
+.dock{position:absolute;left:24px;right:24px;bottom:22px;display:flex;align-items:flex-end;gap:12px;z-index:4}
+.cars{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.cars button{flex:none;min-height:44px;padding:8px 14px;border-radius:12px;background:#100f13cc;border:1px solid var(--line);backdrop-filter:blur(8px);font-size:14px;text-align:left;line-height:1.25}
+.cars button span{display:block;font-size:12px;color:var(--mut)}
+.cars button[aria-current=true]{border-color:var(--acc);background:#1a2340cc}
+.ctl{margin-left:auto;display:flex;gap:8px}
+.ctl button{min-height:44px;padding:0 14px;border-radius:12px;background:#100f13cc;border:1px solid var(--line);backdrop-filter:blur(8px);font-size:14px;white-space:nowrap}
+#tip{position:absolute;z-index:6;pointer-events:none;background:#100f13f0;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.35;transform:translate(14px,14px);opacity:0;transition:opacity .15s;white-space:nowrap}
+#tip b{display:block;font-size:15px}
+#load{position:absolute;inset:0;display:grid;place-items:center;z-index:8;background:#2a1f2e;transition:opacity .8s}
+#load p{margin:0;color:#d8cfd6;font-size:15px}#load.done{opacity:0;pointer-events:none}
+#hint{position:absolute;left:50%;top:84px;transform:translateX(-50%);z-index:4;background:#100f13e0;border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
+.inside #hint{opacity:1}
+.pov #hint{opacity:0}
+@media (max-width:760px){.menu{display:none}.top{padding:12px 16px}.logo{font-size:15px;white-space:nowrap}.trip{font-size:11px;padding:6px 10px}.trip b{display:none}.copy{left:16px;right:16px;bottom:auto;top:84px}.copy p{font-size:15px}.dock{left:12px;right:12px;bottom:12px;flex-direction:column;align-items:stretch}.ctl{margin-left:0}#stage{height:86svh}#hint{top:64px;font-size:13px}}
+</style>
+<section id="stage">
+ <canvas id="c" aria-label="3D train. Tap a car to step inside, tap a seat to select it"></canvas>
+ <header class="top">
+  <div class="logo"><i></i>HANBIT EXPRESS</div>
+  <nav class="menu"><a href="#times">Timetable</a><a href="#route">Route</a><a href="#cabin">Cabins</a></nav>
+  <div class="trip"><b>Seoul → Busan</b><span id="tripTxt">Fri, Apr 9 · 08:00 · 2h 37m</span></div>
+ </header>
+ <div class="copy">
+  <h1>Pick your seat<br>by the view.</h1>
+  <p>Tap a car to step inside. Choose a seat, then hit “Sit here” to see exactly what rolls past your window.</p>
+  <small>Concept demo · fictional rail brand</small>
+ </div>
+ <div id="hint">Tap a seat to select it · grey seats are taken</div>
+ <div class="dock">
+  <div class="cars" id="cars"></div>
+  <div class="ctl"><button id="outBtn" hidden>← Whole train</button></div>
+ </div>
+ <div id="tip"></div>
+ <div id="load"><p>Train arriving at the platform…</p></div>
+</section>
+
+<style>
+#panel{position:fixed;top:76px;right:20px;bottom:20px;width:360px;z-index:20;background:#121115f2;border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(14px);display:flex;flex-direction:column;transform:translateX(calc(100% + 40px));transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+#panel.open{transform:none}
+.ph{padding:20px 20px 14px;border-bottom:1px solid var(--line)}
+.ptag{display:inline-flex;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#ffffff12}
+#pName{font-size:32px;font-weight:850;margin-top:10px}
+#pWhere{color:var(--mut);font-size:14px;margin:6px 0 0}
+.pfacts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.pfacts div{background:#ffffff0a;border-radius:12px;padding:10px 12px}
+.pfacts dt{font-size:12px;color:var(--mut)}.pfacts dd{margin:0;font-size:18px;font-weight:750}
+.pb{padding:16px 20px;overflow:auto;flex:1}
+.pb h3{font-size:15px;font-weight:700;margin-bottom:8px}
+#picked{display:grid;gap:8px}
+.pk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:12px;border-radius:12px;background:#ffffff0a;border:1px solid transparent}
+.pk.on{border-color:var(--acc)}
+.pk b{font-size:16px}.pk span{font-size:12px;color:var(--mut);grid-column:1}
+.pk button{grid-row:1/3;grid-column:2;min-height:40px;padding:0 12px;border-radius:10px;background:#ffffff14;font-size:13px}
+.pk button:hover{background:#ffffff24}
+.empty{color:var(--mut);font-size:14px;margin:0}
+.keys{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut);margin-top:14px}
+.keys i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.pf{padding:16px 20px 20px;border-top:1px solid var(--line)}
+#sum{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin-bottom:12px}
+#sum b{color:var(--ink);font-size:20px}
+.cta{width:100%;min-height:54px;border-radius:14px;background:var(--acc);color:#fff;font-weight:800;font-size:17px}
+.cta:disabled{opacity:.35;cursor:not-allowed}
+#note{font-size:12px;color:#ff8a7a;min-height:16px;margin:8px 0 0}
+@media (max-width:760px){#panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:50svh;overflow:auto;display:block;transform:translateY(calc(100% + 20px))}.pb{overflow:visible}.ph{padding:14px 16px 10px}.pf{position:sticky;bottom:0;background:#121115}#pName{font-size:26px}}
+</style>
+<aside id="panel" aria-live="polite">
+ <div class="ph">
+  <span class="ptag" id="pTag">Standard</span>
+  <h2 id="pName">-</h2>
+  <p id="pWhere"></p>
+  <dl class="pfacts"><div><dt>Fare per seat</dt><dd id="pPrice">-</dd></div><div><dt>Seats left</dt><dd id="pLeft">-</dd></div></dl>
+ </div>
+ <div class="pb">
+  <h3>Your seats</h3>
+  <div id="picked"><p class="empty">Tap seats inside the car. Up to 4 seats.</p></div>
+  <div class="keys"><span><i style="background:#3a63b8"></i>Facing forward</span><span><i style="background:#6d4fb0"></i>Facing backward</span><span><i style="background:#55555c"></i>Taken</span><span><i style="background:#ffc14d"></i>Yours</span></div>
+ </div>
+ <div class="pf">
+  <div id="sum"><span id="sumN">0 seats</span><b id="sumP">$0</b></div>
+  <button class="cta" id="buy" disabled>Book seats</button>
+  <p id="note"></p>
+ </div>
+</aside>
+
+<style>
+section.band{padding:88px 0;border-top:1px solid var(--line)}
+.band h2{font-size:clamp(32px,4.4vw,52px);font-weight:850}
+.band .lead{color:var(--mut);font-size:17px;margin:12px 0 36px;max-width:620px}
+.times{display:grid;gap:10px}
+.tm{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:20px;align-items:center;padding:18px 20px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.tm.on{border-color:var(--acc)}
+.tm h3{font-size:24px;font-weight:850}.tm h3 small{font-size:15px;color:var(--mut);font-weight:600;margin:0 10px}
+.tm p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.tm .fare{text-align:right;font-size:14px;color:var(--mut)}.tm .fare b{display:block;color:var(--ink);font-size:18px}
+.tm button{min-height:46px;padding:0 18px;border-radius:12px;background:var(--ink);color:#0d0c10;font-weight:750}
+.tm button:disabled{background:#ffffff14;color:var(--mut);cursor:not-allowed}
+@media (max-width:600px){.tm{grid-template-columns:minmax(0,1fr) auto}.tm button{grid-column:1/-1}}
+</style>
+<section class="band" id="times">
+ <div class="wrap">
+  <h2>Seoul → Busan, April 9</h2>
+  <p class="lead">Pick a departure and the 3D train above updates its seat availability. Times and fares are sample data.</p>
+  <div class="times" id="timeList"></div>
+ </div>
+</section>
+
+<style>
+.route{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative;margin-top:8px}
+.route::before{content:"";position:absolute;left:10%;right:10%;top:13px;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--acc),#9cbcff)}
+.st{text-align:center;position:relative}
+.st i{display:block;width:30px;height:30px;margin:0 auto 12px;border-radius:50%;background:var(--bg);border:4px solid var(--acc)}
+.st b{display:block;font-size:20px}.st span{color:var(--mut);font-size:14px}
+@media (max-width:600px){.st b{font-size:15px}.st span{font-size:12px}}
+</style>
+<section class="band" id="route">
+ <div class="wrap">
+  <h2>2h 37m, three stops</h2>
+  <p class="lead">Arrival times for the 08:00 departure.</p>
+  <div class="route" id="routeRow"></div>
+ </div>
+</section>
+
+<style>
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.fact{padding:22px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.fact b{display:block;font-size:clamp(30px,3.6vw,46px);font-weight:850;line-height:1}
+.fact span{color:var(--mut);font-size:14px;display:block;margin-top:10px}
+@media (max-width:760px){.facts{grid-template-columns:1fr 1fr}}
+footer{padding:48px 0 64px;border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px}footer b{color:var(--ink)}
+</style>
+<section class="band" id="cabin">
+ <div class="wrap">
+  <h2>The train above, by the numbers</h2>
+  <p class="lead">Counted straight from the 3D model on this page.</p>
+  <div class="facts"><div class="fact"><b id="fCars">-</b><span>Cars</span></div><div class="fact"><b id="fSeats">-</b><span>Seats</span></div><div class="fact"><b>2+1</b><span>First class layout</span></div><div class="fact"><b>2+2</b><span>Standard layout</span></div></div>
+ </div>
+</section>
+<footer><div class="wrap"><span><b>HANBIT EXPRESS</b> is a fictional rail brand</span><span>Concept demo by <a href="https://perigee-one.vercel.app" style="color:inherit"><b>Perigee Studio</b></a> · <a href="https://perigee-one.vercel.app" style="color:inherit">more work</a> · theoperigee@gmail.com</span></div></footer>
+
+<style>
+#modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:#000a;backdrop-filter:blur(6px);padding:16px}
+#modal[hidden]{display:none}
+.mbox{width:min(440px,100%);background:#141317;border:1px solid var(--line);border-radius:22px;padding:26px}
+.mbox h2{font-size:26px;font-weight:850}
+.mrows{margin:18px 0;display:grid;gap:10px}
+.mrows div{display:flex;justify-content:space-between;gap:16px;font-size:15px}.mrows span{color:var(--mut)}
+.mrows .tot{border-top:1px solid var(--line);padding-top:12px;font-size:18px;font-weight:800}
+.mbtn{display:flex;gap:10px}.mbtn button{flex:1;min-height:52px;border-radius:14px;font-weight:750}
+.ghost{background:#ffffff12}
+.ticket{margin-top:16px;border-radius:18px;background:var(--ink);color:#0d0c10;padding:20px}
+.ticket h3{font-size:22px;font-weight:850}.ticket p{margin:4px 0 0;font-size:13px;color:#4a4642}
+.mnote{font-size:12px;color:var(--mut);margin:14px 0 0}
+</style>
+<div id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
+ <div class="mbox" id="mStep1"><h2 id="mTitle">Review booking</h2><div class="mrows" id="mRows"></div><div class="mbtn"><button class="ghost" id="mCancel">Cancel</button><button class="cta" id="mPay">Pay now</button></div><p class="mnote">Demo only · no real payment is made.</p></div>
+ <div class="mbox" id="mStep2" hidden><h2>You’re booked!</h2><div class="ticket"><h3 id="tkTitle"></h3><p id="tkSeats"></p><p id="tkTime"></p></div><div class="mbtn" style="margin-top:16px"><button class="ghost" id="mDone">Close</button></div><p class="mnote">Demo screen · no real ticket is issued.</p></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const won=n=>'$'+n.toLocaleString('en-US');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mobile=matchMedia('(max-width:760px), (pointer:coarse)').matches;
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const FARE={first:62,std:44};
+const TIMES=[{d:'08:00',a:'10:37',no:'101',open:true},{d:'09:30',a:'12:04',no:'105',open:true},{d:'11:00',a:'13:41',no:'109',open:true},{d:'13:30',a:'16:08',no:'115',open:true},{d:'16:00',a:'18:35',no:'121',open:false}];
+let trip=0;
+const STOPS=[['Seoul','08:00'],['Gwangmyeong','08:16'],['Daejeon','08:59'],['Dongdaegu','09:47'],['Busan','10:37']];
+$('#routeRow').innerHTML=STOPS.map(([n,t])=>`<div class="st"><i></i><b>${n}</b><span>${t}</span></div>`).join('');
+function renderTimes(){$('#timeList').innerHTML=TIMES.map((t,i)=>`<div class="tm${i===trip?' on':''}"><div><h3>${t.d}<small>→</small>${t.a}</h3><p>Hanbit ${t.no} · Seoul → Busan · ${t.open?'Seats available':'Sold out'}</p></div><div class="fare">Standard<b>${won(FARE.std)}</b></div><button data-t="${i}" ${t.open?'':'disabled'}>${t.open?'View seats':'Sold out'}</button></div>`).join('')}
+renderTimes();
+
+if(!window.THREE){$('#load p').textContent='Could not load the 3D engine. Please refresh.'}else init();
+
+function init(){
+const T=THREE;const stage=$('#stage'),canvas=$('#c');
+const renderer=new T.WebGLRenderer({canvas,antialias:!mobile,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2));
+const scene=new T.Scene();const camera=new T.PerspectiveCamera(40,1,.1,3000);
+function cnv(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c}
+const sky=new T.CanvasTexture(cnv(16,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#1c2140');gr.addColorStop(.3,'#4a3a66');gr.addColorStop(.42,'#c0607a');gr.addColorStop(.48,'#ffb36b');gr.addColorStop(.5,'#ffd59a');gr.addColorStop(.52,'#6a4a50');gr.addColorStop(1,'#2a2a2a');g.fillStyle=gr;g.fillRect(0,0,w,h)}));
+scene.add(new T.Mesh(new T.SphereGeometry(1500,32,16),new T.MeshBasicMaterial({map:sky,side:T.BackSide,fog:false,depthWrite:false})));
+scene.fog=new T.Fog('#c98a7c',120,900);renderer.setClearColor('#c98a7c');
+scene.add(new T.HemisphereLight('#ffd6b8','#3a3046',.75));
+const sun=new T.DirectionalLight('#ffc48a',1);sun.position.set(-200,60,-300);scene.add(sun);
+const sunGlow=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cnv(128,128,(g)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,240,210,1)');gr.addColorStop(.15,'rgba(255,200,140,.8)');gr.addColorStop(1,'rgba(255,150,100,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)})),fog:false,depthWrite:false,transparent:true,blending:T.AdditiveBlending}));sunGlow.scale.set(380,380,1);sunGlow.position.set(-700,90,-1050);scene.add(sunGlow);
+const M=(c,o={})=>new T.MeshLambertMaterial(Object.assign({color:c},o));
+
+/* ground with scrolling fields */
+const fieldTex=new T.CanvasTexture(cnv(512,512,(g,w,h)=>{const r=rng(4);const cols=['#5f7a3a','#6f8a44','#8a8a4a','#4f6a34','#7a6a3e'];for(let y=0;y<h;y+=64)for(let x=0;x<w;x+=128){g.fillStyle=cols[Math.floor(r()*cols.length)];g.fillRect(x,y,128,64);g.fillStyle='rgba(0,0,0,.08)';for(let k=0;k<64;k+=6)g.fillRect(x,y+k,128,2)}}));
+fieldTex.wrapS=fieldTex.wrapT=T.RepeatWrapping;fieldTex.repeat.set(12,12);
+const ground=new T.Mesh(new T.PlaneGeometry(2400,2400),M('#ffffff',{map:fieldTex}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+const bed=new T.Mesh(new T.BoxGeometry(2400,.5,7),M('#6b625c'));bed.position.y=.25;scene.add(bed);
+[-0.72,.72].forEach(z=>{const r=new T.Mesh(new T.BoxGeometry(2400,.15,.12),M('#c8c8cc'));r.position.set(0,.62,z);scene.add(r)});
+const sleepers=new T.InstancedMesh(new T.BoxGeometry(.25,.12,2.6),M('#4a4440'),400);{const o=new T.Object3D();for(let i=0;i<400;i++){o.position.set(-400+i*2,.52,0);o.updateMatrix();sleepers.setMatrixAt(i,o.matrix)}}scene.add(sleepers);
+/* moving scenery */
+const movers=[];const SPAN=900;
+const r0=rng(12);
+const treeGeo=new T.ConeGeometry(1.8,6,6);treeGeo.translate(0,3,0);const trees=new T.InstancedMesh(treeGeo,M('#3f5a2e'),260);
+const treeData=[];for(let i=0;i<260;i++){const side=r0()<.5?-1:1;treeData.push({x:-SPAN/2+r0()*SPAN,z:side*(16+r0()*90),s:.6+r0()*1.2})}
+scene.add(trees);
+const poleGeo=new T.BoxGeometry(.25,8,.25);poleGeo.translate(0,4,0);const poles=new T.InstancedMesh(poleGeo,M('#8a8580'),24);const poleData=[];for(let i=0;i<24;i++)poleData.push({x:-SPAN/2+i*SPAN/24,z:-5.5});scene.add(poles);
+const wire=new T.Mesh(new T.BoxGeometry(2400,.04,.04),M('#222'));wire.position.set(0,7.6,-3.5);scene.add(wire);
+const mts=[];{const r=rng(31);for(let i=0;i<40;i++){const h=40+r()*120,rad=80+r()*140;const m=new T.Mesh(new T.ConeGeometry(rad,h,7),M(i%3?'#5a4a66':'#6a5470'));const side=r()<.7?-1:1;m.position.set(-1100+r()*2200,h/2-2,side*(260+r()*420));scene.add(m);mts.push(m)}}
+const houses=new T.InstancedMesh(new T.BoxGeometry(6,4,5),M('#d9cfc4'),40);const houseData=[];for(let i=0;i<40;i++){houseData.push({x:-SPAN/2+r0()*SPAN,z:(r0()<.5?-1:1)*(25+r0()*70)})}scene.add(houses);
+const dm=new T.Object3D();
+function placeScenery(){treeData.forEach((t,i)=>{dm.position.set(t.x,0,t.z);dm.scale.setScalar(t.s);dm.rotation.set(0,0,0);dm.updateMatrix();trees.setMatrixAt(i,dm.matrix)});trees.instanceMatrix.needsUpdate=true;
+ poleData.forEach((p,i)=>{dm.position.set(p.x,0,p.z);dm.scale.setScalar(1);dm.updateMatrix();poles.setMatrixAt(i,dm.matrix)});poles.instanceMatrix.needsUpdate=true;
+ houseData.forEach((p,i)=>{dm.position.set(p.x,2,p.z);dm.scale.setScalar(1);dm.updateMatrix();houses.setMatrixAt(i,dm.matrix)});houses.instanceMatrix.needsUpdate=true}
+placeScenery();
+
+/* ---------- train ---------- */
+const CAR=25,GAP=1.4,NC=6,FY=1.25,WALL=1.5;
+const carX=i=>(NC/2-.5-i)*(CAR+GAP);/* car 1 at +x (front) */
+const shellM=M('#f2f2f4'),stripeM=M('#3d7bff'),innerM=M('#d9d6d2'),floorM=M('#5a5552'),glassM=new T.MeshLambertMaterial({color:'#9fc0e0',transparent:true,opacity:.18,depthWrite:false});
+const roofs=[];const carHit=[];
+const box=(w,h,d,m,x,y,z,parent)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);(parent||scene).add(b);return b};
+const cars=[];
+for(let c=0;c<NC;c++){const g=new T.Group();g.position.x=carX(c);scene.add(g);const first=c===0;
+ box(CAR,.5,3.2,M('#2a2b30'),0,FY-.3,0,g);/* underframe */
+ const fl=box(CAR-.2,.1,3,floorM,0,FY,0,g);fl.userData.car=c;carHit.push(fl);
+ [-1,1].forEach(s=>{const z=s*1.55;box(CAR,.9,.1,shellM,0,FY+.45,z,g);box(CAR,.12,.11,stripeM,0,FY+.86,z,g);
+  for(let k=0;k<=24;k++){box(.22,.95,.1,shellM,-CAR/2+.1+k*(CAR-.2)/24,FY+1.38,z,g)}
+  box(CAR,.5,.1,shellM,0,FY+2.1,z,g);const gl=box(CAR,.95,.04,glassM,0,FY+1.38,z,g);
+  box(CAR,.3,.12,M('#d9d6d2'),0,FY+.3,z-s*.07,g)});
+ [-1,1].forEach(e=>{box(.1,2.35,3.2,innerM,e*(CAR/2-.05),FY+1.17,0,g)});
+ const roof=box(CAR,.12,3.2,M('#e6e6ea'),0,FY+2.4,0,g);roof.visible=false;roofs.push(roof);
+ const hit=box(CAR,2.4,3.2,new T.MeshBasicMaterial({visible:false}),0,FY+1.2,0,g);hit.userData.car=c;carHit.push(hit);
+ cars.push({g,first,name:'Car '+(c+1),kind:first?'First class':'Standard'})}
+/* nose cone on the front car */
+{const nose=new T.Mesh(new T.SphereGeometry(1.6,24,16,0,Math.PI*2,0,Math.PI/2),shellM);nose.scale.set(1,5.5,1.05);nose.rotation.z=-Math.PI/2;nose.position.set(carX(0)+CAR/2,FY+1.1,0);scene.add(nose);
+ const tail=nose.clone();tail.rotation.z=Math.PI/2;tail.position.x=carX(NC-1)-CAR/2;scene.add(tail);
+ const wsM=new T.MeshLambertMaterial({color:'#1b2030'});const ws=new T.Mesh(new T.SphereGeometry(1.62,24,8,0,Math.PI*2,Math.PI*.12,Math.PI*.16),wsM);ws.scale.copy(nose.scale);ws.rotation.copy(nose.rotation);ws.position.copy(nose.position);scene.add(ws)}
+
+/* seats: merged cushion+back geometry */
+function seatGeometry(){const a=new T.BoxGeometry(.5,.14,.5).toNonIndexed();a.translate(0,.45,0);const b=new T.BoxGeometry(.5,.75,.12).toNonIndexed();b.translate(0,.88,-.22);const arm=new T.BoxGeometry(.06,.25,.45).toNonIndexed();arm.translate(-.26,.62,0);
+ const g=new T.BufferGeometry();const cat=k=>{const o=[a,b,arm].map(x=>Array.from(x.attributes[k].array));return new T.Float32BufferAttribute([].concat(...o),3)};g.setAttribute('position',cat('position'));g.setAttribute('normal',cat('normal'));return g}
+const SEATS=[];
+cars.forEach((car,c)=>{const cols=car.first?[['A',-1.05],['B',-.5],['C',.95]]:[['A',-1.12],['B',-.6],['C',.6],['D',1.12]];const rows=car.first?13:16;const pitch=car.first?1.5:1.18;const L=(rows-1)*pitch;
+ for(let r=0;r<rows;r++){const x=carX(c)+L/2-r*pitch;const fwd=r<rows/2;for(const[cl,z]of cols){SEATS.push({car:c,row:r+1,col:cl,x,z,fwd,win:cl==='A'||cl===(car.first?'C':'D'),first:car.first})}}});
+const seatMesh=new T.InstancedMesh(seatGeometry(),new T.MeshLambertMaterial({color:'#ffffff'}),SEATS.length);
+{const o=new T.Object3D();SEATS.forEach((s,i)=>{o.position.set(s.x,FY+.05,s.z);o.rotation.set(0,s.fwd?Math.PI/2:-Math.PI/2,0);o.updateMatrix();seatMesh.setMatrixAt(i,o.matrix)})}
+scene.add(seatMesh);
+$('#fCars').textContent=NC;$('#fSeats').textContent=SEATS.length;
+const C={fwd:new T.Color('#3a63b8'),rev:new T.Color('#6d4fb0'),ffwd:new T.Color('#9c3346'),frev:new T.Color('#7a2b5a'),sold:new T.Color('#55555c'),sel:new T.Color('#ffc14d'),hov:new T.Color('#ffffff')};
+let sold=new Set(),picked=[],hoverI=-1,focusSeat=-1;
+function soldFor(t){const r=rng(t*733+5);const s=new Set();SEATS.forEach((x,i)=>{if(r()<(x.first?.35:.55))s.add(i)});return s}
+function colorSeats(){SEATS.forEach((s,i)=>{let c=s.first?(s.fwd?C.ffwd:C.frev):(s.fwd?C.fwd:C.rev);if(sold.has(i))c=C.sold;if(picked.includes(i))c=C.sel;let cc=c.clone();if(i===hoverI&&!sold.has(i))cc.lerp(C.hov,.45);seatMesh.setColorAt(i,cc)});seatMesh.instanceColor.needsUpdate=true}
+sold=soldFor(trip);colorSeats();
+
+/* ---------- camera / modes ---------- */
+const target=new T.Vector3(0,FY,0);
+const goal={r:mobile?120:84,phi:1.02,theta:.62},cur={r:220,phi:.6,theta:1.4};
+let mode='orbit',fly=null,auto=!reduce,idleT=0,carSel=-1,pov=null,look={yaw:0,pitch:0};const curLook=target.clone();
+function orbPos(o,t=target){return new T.Vector3(t.x+o.r*Math.sin(o.phi)*Math.sin(o.theta),t.y+o.r*Math.cos(o.phi),t.z+o.r*Math.sin(o.phi)*Math.cos(o.theta))}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);resize();
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function flyTo(pos,lk,fov,next,dur=1.7){fly={from:camera.position.clone(),to:pos,fl:curLook.clone(),tl:lk,f0:camera.fov,f1:fov,t0:performance.now(),dur:reduce?1:dur*1000,arc:Math.min(25,camera.position.distanceTo(pos)*.15),next};mode='fly'}
+function carView(c){const x=carX(c);const narrow=camera.aspect<1;return{pos:new T.Vector3(x+(narrow?1:3),FY+(narrow?30:19),narrow?7:9),look:new T.Vector3(x,FY,0)}}
+function enterCar(c){carSel=c;roofs.forEach(r=>r.visible=false);const v=carView(c);flyTo(v.pos,v.look,40,'car');stage.classList.add('inside');$('#outBtn').hidden=false;$('#panel').classList.add('open');auto=false;fillPanel();markCars()}
+function exitAll(){stage.classList.remove('pov');focusSeat=-1;carSel=-1;roofs.forEach(r=>r.visible=false);stage.classList.remove('inside');$('#outBtn').hidden=true;$('#panel').classList.remove('open');flyTo(orbPos(goal),target.clone(),40,'orbit',1.6);idleT=performance.now();markCars()}
+function seatPov(i){stage.classList.add('pov');const s=SEATS[i];focusSeat=i;roofs[s.car].visible=true;const dir=s.fwd?1:-1;const pos=new T.Vector3(s.x-dir*.1,FY+1.42,s.z*.92);const wz=s.z<0?-1:1;const lk=new T.Vector3(s.x+dir*2.2,FY+1.3,wz*4);pov={pos,base:lk};look={yaw:0,pitch:0};flyTo(pos,lk,62,'seat',1.6);fillPanel()}
+function backToCar(){stage.classList.remove('pov');if(carSel<0)return;roofs.forEach(r=>r.visible=false);focusSeat=-1;const v=carView(carSel);flyTo(v.pos,v.look,40,'car',1.3);fillPanel()}
+$('#outBtn').onclick=()=>{mode==='seat'?backToCar():exitAll()};
+$('#cars').innerHTML=cars.map((c,i)=>`<button data-c="${i}">${c.name}<span>${c.kind}</span></button>`).join('');
+function markCars(){document.querySelectorAll('#cars button').forEach(b=>b.setAttribute('aria-current',String(+b.dataset.c===carSel)))}
+$('#cars').onclick=e=>{const b=e.target.closest('button');if(b)enterCar(+b.dataset.c)};
+$('#timeList').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;trip=+b.dataset.t;renderTimes();const t=TIMES[trip];$('#tripTxt').textContent=`Fri, Apr 9 · ${t.d} → ${t.a}`;sold=soldFor(trip);picked=picked.filter(i=>!sold.has(i));colorSeats();if(carSel>=0)fillPanel();stage.scrollIntoView({behavior:reduce?'auto':'smooth'})};
+
+/* ---------- panel ---------- */
+const label=i=>{const s=SEATS[i];return`Car ${s.car+1} · ${s.row}${s.col}`};
+function fillPanel(){const c=cars[carSel];if(!c)return;$('#pTag').textContent=c.kind;$('#pName').textContent=c.name;
+ const n=SEATS.filter((s,i)=>s.car===carSel&&!sold.has(i)).length;$('#pLeft').textContent=n;$('#pPrice').textContent=won(c.first?FARE.first:FARE.std);
+ $('#pWhere').textContent=mode==='seat'||focusSeat>=0?`Now showing the view from ${label(focusSeat)}`:(c.first?'2+1 layout · wider seats':'2+2 layout · seats flip direction mid-car');
+ $('#picked').innerHTML=picked.length?picked.map(i=>{const s=SEATS[i];return`<div class="pk${i===focusSeat?' on':''}"><b>${label(i)}</b><span>${s.win?'Window':'Aisle'} · ${s.fwd?'Forward':'Backward'} · ${s.first?'First':'Standard'}</span><button data-v="${i}">${i===focusSeat?'Back to map':'Sit here'}</button></div>`}).join(''):'<p class="empty">Tap seats inside the car. Up to 4 seats.</p>';
+ const tot=picked.reduce((a,i)=>a+(SEATS[i].first?FARE.first:FARE.std),0);$('#sumN').textContent=picked.length+(picked.length===1?' seat':' seats');$('#sumP').textContent=won(tot);$('#buy').disabled=!picked.length;$('#outBtn').textContent=mode==='seat'||focusSeat>=0?'← Seat map':'← Whole train'}
+$('#picked').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;const i=+b.dataset.v;if(i===focusSeat)backToCar();else{carSel=SEATS[i].car;markCars();seatPov(i)}};
+function toggleSeat(i){if(sold.has(i)){$('#note').textContent='That seat is already taken.';return}const k=picked.indexOf(i);if(k>=0)picked.splice(k,1);else{if(picked.length>=4){$('#note').textContent='You can book up to 4 seats at once.';return}picked.push(i)}$('#note').textContent='';colorSeats();fillPanel()}
+$('#buy').onclick=()=>{const t=TIMES[trip];const tot=picked.reduce((a,i)=>a+(SEATS[i].first?FARE.first:FARE.std),0);
+ $('#mRows').innerHTML=[['Train',`Hanbit ${t.no} · ${t.d} → ${t.a}`],['Route','Seoul → Busan'],['Seats',picked.map(label).join(', ')]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')+`<div class="tot"><span>Total</span><b>${won(tot)}</b></div>`;$('#mStep1').hidden=false;$('#mStep2').hidden=true;$('#modal').hidden=false};
+const closeM=()=>{$('#modal').hidden=true};$('#mCancel').onclick=closeM;$('#mDone').onclick=closeM;$('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};
+$('#mPay').onclick=()=>{const t=TIMES[trip];$('#tkTitle').textContent='Seoul → Busan';$('#tkSeats').textContent=picked.map(label).join(' · ');$('#tkTime').textContent=`Hanbit ${t.no} · Fri, Apr 9 · ${t.d}`;$('#mStep1').hidden=true;$('#mStep2').hidden=false};
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)closeM();else if(mode==='seat')backToCar();else if(carSel>=0)exitAll()}});
+
+/* ---------- input ---------- */
+const ray=new T.Raycaster(),ndc=new T.Vector2();
+function cast(x,y){const r=canvas.getBoundingClientRect();ndc.set((x-r.left)/r.width*2-1,-((y-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera)}
+function pickSeat(x,y){cast(x,y);const h=ray.intersectObject(seatMesh,false)[0];return h&&SEATS[h.instanceId].car===carSel?h.instanceId:-1}
+function pickCar(x,y){cast(x,y);const h=ray.intersectObjects(carHit,false)[0];return h?h.object.userData.car:-1}
+const ptrs=new Map();let down=null,moved=false,hov=null;const tip=$('#tip');
+canvas.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});down={x:e.clientX,y:e.clientY};moved=false;try{canvas.setPointerCapture(e.pointerId)}catch(_){}});
+canvas.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)){if(e.pointerType==='mouse')hov={x:e.clientX,y:e.clientY};return}const p=ptrs.get(e.pointerId),dx=e.clientX-p.x,dy=e.clientY-p.y;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)moved=true;if(!moved)return;auto=false;idleT=performance.now();
+ if(mode==='orbit'){goal.theta-=dx*.005;if(e.pointerType==='mouse')goal.phi=Math.min(1.4,Math.max(.25,goal.phi-dy*.004))}else if(mode==='seat'){look.yaw=Math.max(-1.4,Math.min(1.4,look.yaw-dx*.004));look.pitch=Math.max(-.4,Math.min(.4,look.pitch+dy*.003))}});
+function up(e){const was=ptrs.has(e.pointerId);ptrs.delete(e.pointerId);if(!was||moved||e.type!=='pointerup'||mode==='fly')return;
+ if(mode==='car'){const i=pickSeat(e.clientX,e.clientY);if(i>=0){toggleSeat(i);return}const c=pickCar(e.clientX,e.clientY);if(c>=0&&c!==carSel)enterCar(c)}
+ else if(mode==='orbit'){const c=pickCar(e.clientX,e.clientY);if(c>=0)enterCar(c)}}
+canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+canvas.addEventListener('pointerleave',()=>{hov=null;tip.style.opacity=0;if(hoverI>=0){hoverI=-1;colorSeats()}});
+
+/* ---------- loop ---------- */
+let last=performance.now(),visible=true;new IntersectionObserver(es=>{visible=es[0].isIntersecting}).observe(stage);
+const lerp=(a,b,t)=>a+(b-a)*t;const SPEED=reduce?0:46;
+function frame(now){requestAnimationFrame(frame);if(!visible||document.hidden){last=now;return}const dt=Math.min(.05,(now-last)/1000);last=now;
+ const dx=SPEED*dt;
+ treeData.forEach(t=>{t.x+=dx;if(t.x>SPAN/2)t.x-=SPAN});poleData.forEach(p=>{p.x+=dx;if(p.x>SPAN/2)p.x-=SPAN});houseData.forEach(p=>{p.x+=dx;if(p.x>SPAN/2)p.x-=SPAN});placeScenery();
+ fieldTex.offset.x-=dx/(2400/12)*0+dx/200;mts.forEach(m=>{m.position.x+=dx*.6;if(m.position.x>1100)m.position.x-=2200});
+ {const o=new T.Object3D();/* sleepers scroll */const off=(now/1000*SPEED)%2;for(let i=0;i<400;i++){o.position.set(-400+i*2+off,.52,0);o.updateMatrix();sleepers.setMatrixAt(i,o.matrix)}sleepers.instanceMatrix.needsUpdate=true}
+ if(mode==='orbit'){if(!auto&&!reduce&&now-idleT>9000&&carSel<0)auto=true;if(auto)goal.theta+=dt*.06;const k=1-Math.pow(.02,dt);cur.r=lerp(cur.r,goal.r,k);cur.phi=lerp(cur.phi,goal.phi,k);cur.theta=lerp(cur.theta,goal.theta,k);camera.position.copy(orbPos(cur));curLook.copy(target);camera.lookAt(curLook)}
+ else if(mode==='fly'){const t=Math.min(1,(now-fly.t0)/fly.dur),e=ease(t);camera.position.lerpVectors(fly.from,fly.to,e);camera.position.y+=Math.sin(Math.PI*e)*fly.arc;curLook.lerpVectors(fly.fl,fly.tl,e);camera.lookAt(curLook);camera.fov=lerp(fly.f0,fly.f1,e);camera.updateProjectionMatrix();if(t>=1){mode=fly.next;if(mode==='orbit')Object.assign(cur,goal);fillPanel()}}
+ else if(mode==='seat'){const b=pov.base.clone().sub(pov.pos);const yaw=Math.atan2(b.x,b.z)+look.yaw,pitch=Math.atan2(b.y,Math.hypot(b.x,b.z))+look.pitch;const tg=new T.Vector3(pov.pos.x+Math.cos(pitch)*Math.sin(yaw)*10,pov.pos.y+Math.sin(pitch)*10,pov.pos.z+Math.cos(pitch)*Math.cos(yaw)*10);curLook.lerp(tg,1-Math.pow(.001,dt));camera.position.copy(pov.pos);camera.position.y+=Math.sin(now/90)*.006;camera.lookAt(curLook)}
+ if(hov){if(mode==='car'){const i=pickSeat(hov.x,hov.y);if(i!==hoverI){hoverI=i;colorSeats()}canvas.style.cursor=i>=0?'pointer':'';if(i>=0){const s=SEATS[i];const r=stage.getBoundingClientRect();tip.innerHTML=`<b>${label(i)}</b>${sold.has(i)?'Taken':`${s.win?'Window':'Aisle'} · ${s.fwd?'Forward':'Backward'}`}`;tip.style.left=hov.x-r.left+'px';tip.style.top=hov.y-r.top+'px';tip.style.opacity=1}else tip.style.opacity=0}
+  else if(mode==='orbit'){const c=pickCar(hov.x,hov.y);canvas.style.cursor=c>=0?'pointer':'';if(c>=0){const r=stage.getBoundingClientRect();tip.innerHTML=`<b>${cars[c].name}</b>${cars[c].kind} · tap to step inside`;tip.style.left=hov.x-r.left+'px';tip.style.top=hov.y-r.top+'px';tip.style.opacity=1}else tip.style.opacity=0}else tip.style.opacity=0;hov=null}
+ renderer.render(scene,camera)}
+camera.position.copy(orbPos(cur));camera.lookAt(target);requestAnimationFrame(frame);
+setTimeout(()=>$('#load').classList.add('done'),250);
+window.__demo={enterCar,toggleSeat,seatPov,SEATS,sold:()=>sold,exitAll};
+}
+}
+</script>
+</body>
+</html>
