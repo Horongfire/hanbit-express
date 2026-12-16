@@ -164,6 +164,7 @@ function build(ctx) {
     ground.offset.x = ((d / 600) * 1) % 1;
     const p = camera.position, inside = cars.some((cx) => Math.abs(p.x - cx) < CAR / 2 && Math.abs(p.z) < HALF && p.y < FLOOR + 2.8);
     upper.visible = inside;
+    ctx.hemi.intensity = inside ? 0.3 : 0.8; scene.environmentIntensity = inside ? 0.15 : 0.45;
   });
 }
 
