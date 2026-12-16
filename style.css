@@ -6,6 +6,9 @@
 @import url("./tokens.css");
 @import url("./base.css");
 
+/* the route film (index.html) and this picker cross-fade when you move between them */
+@view-transition { navigation: auto; }
+
 :root {
   --color-paper: oklch(19% 0.015 255);
   --color-paper-2: oklch(23% 0.015 255);

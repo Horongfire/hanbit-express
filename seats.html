@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hanbit Express, pick your seat</title>
+<meta name="description" content="Turn the whole train, step into a car and sit in your seat at the window before you book. Seoul to Busan. A concept by Perigee.">
+<meta name="theme-color" content="#2a2230">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Mono:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="venue" tabindex="0" aria-label="3D model of a Hanbit Express train. Drag to turn it and click a car."></canvas>
+
+<header class="bar">
+  <h1 class="brand">Hanbit <span>Express</span></h1>
+  <p class="event">Seoul to Busan, Fri Apr 9, departs 5:40 pm</p>
+  <a class="btn btn-quiet" href="./">The route</a>
+  <button type="button" class="btn btn-quiet" id="btnHome">Whole train</button>
+</header>
+
+<p class="hint" id="hint" aria-live="polite">Drag to turn the train. Click a car.</p>
+
+<div class="hud" id="hud" data-mode="overview">
+  <div class="hud-copy">
+    <h2 class="hud-title" id="hudTitle">Choose a car</h2>
+    <p class="hud-sub" id="hudSub">Every seat on the train, in 3D, before you pay.</p>
+  </div>
+  <div class="hud-actions" id="hudActions"></div>
+</div>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<p class="toast" id="toast" role="status" aria-live="polite"></p>
+<p class="credit">Hanbit Express and every price are fictional. An earlier version used “THSR 700T / Interior” by Hsu.Pei.Ge (Sketchfab), CC BY 4.0. A concept by <a href="https://perigeeweb.com">Perigee</a>.</p>
+
+<dialog class="book" id="book" data-step="review" aria-labelledby="bkHead">
+  <div class="book-step step-review">
+    <h2 id="bkHead">Your seat</h2>
+    <dl>
+      <div><dt>Seat</dt><dd id="bkSeat"></dd></div>
+      <div><dt>Where</dt><dd id="bkZone"></dd></div>
+      <div><dt>Ticket</dt><dd class="num" id="bkPrice"></dd></div>
+      <div><dt>Booking fee</dt><dd class="num" id="bkFee"></dd></div>
+      <div class="total"><dt>Total</dt><dd class="num" id="bkTotal"></dd></div>
+    </dl>
+    <p class="book-note">This is a demo. Nothing is charged and no card is asked for.</p>
+    <div class="book-actions">
+      <button type="button" class="btn btn-quiet" data-close>Keep looking</button>
+      <button type="button" class="btn" id="bkConfirm">Confirm seat</button>
+    </div>
+  </div>
+  <div class="book-step step-ticket">
+    <h2>You are in.</h2>
+    <div class="ticket">
+      <div class="ticket-main">
+        <p class="ticket-venue">Hanbit Express 117</p>
+        <p class="ticket-event">Seoul 5:40 pm to Busan 8:17 pm, Fri Apr 9</p>
+        <p class="ticket-seat" id="tkSeat"></p>
+        <p class="ticket-small">Car / seat. Boarding closes two minutes before departure.</p>
+        <p class="stamp">Booked</p>
+      </div>
+      <div class="ticket-stub">
+        <p class="ticket-price" id="tkPrice"></p>
+        <p class="ticket-code" id="tkCode"></p>
+      </div>
+    </div>
+    <div class="book-actions"><button type="button" class="btn" data-close>Done</button></div>
+  </div>
+</dialog>
+
+<div class="loading" aria-hidden="true"><p>Bringing the train in</p></div>
+<noscript><p class="hint">Hanbit Express is a 3D seat picker and needs JavaScript and WebGL.</p></noscript>
+<script type="module" src="site.js"></script>
+</body>
+</html>
