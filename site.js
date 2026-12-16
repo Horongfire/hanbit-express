@@ -1,7 +1,7 @@
 /* Hanbit Express: a four-car train crossing a viaduct at dusk, Seoul to Busan.
    The train stands still and the country runs past it. Travel is toward +x. */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { venue } from './venue/engine.js';
 
 const V3 = THREE.Vector3;
@@ -146,8 +146,47 @@ function build(ctx) {
   inst(new THREE.BoxGeometry(3, 11, 6), concrete, piers, (x, o) => mats.makeTranslation(x + o, -6.6, 0));
   inst(new THREE.BoxGeometry(0.35, 7.5, 0.35), M.steel, masts.flatMap((x) => [[x, -5.2], [x, 5.2]]), ([x, z], o) => mats.makeTranslation(x + o, 3.4, z));
   inst(new THREE.BoxGeometry(0.12, 0.12, 10.4), M.steel, masts, (x, o) => mats.makeTranslation(x + o, 6.6, 0));
-  const pine = mergeGeometries([new THREE.CylinderGeometry(0.05, 0.08, 0.3, 5).translate(0, 0.15, 0), new THREE.ConeGeometry(0.5, 0.55, 9).translate(0, 0.5, 0), new THREE.ConeGeometry(0.38, 0.45, 9).translate(0, 0.75, 0), new THREE.ConeGeometry(0.24, 0.35, 9).translate(0, 0.95, 0)]);
-  inst(pine, new THREE.MeshStandardMaterial({ color: '#1d2619', roughness: 1 }), trees, ([x, z, h], o) => mats.compose(new V3(x + o, -12, z), q.identity(), new V3(h * 0.55, h, h * 0.55)));
+  // trees: pines and broadleaf trees with lumpy crowns, every one turned, sized and tinted on its own (autumn, low sun)
+  const lumpy = (geo, seed, amp) => { // push each vertex along its normal by a little hash noise
+    const p = geo.attributes.position, n = geo.attributes.normal, h = (x, y, z) => { const v = Math.sin(x * 12.9 + y * 78.2 + z * 37.7 + seed) * 43758.5; return v - Math.floor(v); };
+    for (let i = 0; i < p.count; i++) { const k = (h(p.getX(i), p.getY(i), p.getZ(i)) - 0.5) * amp; p.setXYZ(i, p.getX(i) + n.getX(i) * k, p.getY(i) + n.getY(i) * k, p.getZ(i) + n.getZ(i) * k); }
+    geo.computeVertexNormals(); return geo;
+  };
+  const blob = (r, x, y, z, seed) => { const g = new THREE.IcosahedronGeometry(r, 1); g.deleteAttribute('uv'); g.deleteAttribute('normal'); const m = mergeVertices(g); m.computeVertexNormals(); return lumpy(m, seed, r * 0.4).translate(x, y, z); };
+  const clean = (g) => { g = g.index ? g.toNonIndexed() : g; if (g.attributes.uv) g.deleteAttribute('uv'); return g; };
+  const broadleaf = mergeGeometries([new THREE.CylinderGeometry(0.035, 0.06, 0.5, 6).translate(0, 0.25, 0), blob(0.34, 0, 0.62, 0, 1), blob(0.26, 0.2, 0.52, 0.08, 2), blob(0.27, -0.18, 0.56, -0.1, 3), blob(0.24, 0.04, 0.84, 0.02, 4), blob(0.22, -0.06, 0.5, 0.22, 5)].map(clean));
+  const pineParts = [new THREE.CylinderGeometry(0.03, 0.06, 0.35, 6).translate(0, 0.17, 0)];
+  for (let i = 0; i < 6; i++) { const t = i / 5; pineParts.push(lumpy(new THREE.ConeGeometry(0.42 - t * 0.3, 0.34, 10, 2), 9 + i, 0.08).rotateY(i * 1.3).translate(0, 0.32 + t * 0.62, 0)); }
+  const pine = mergeGeometries(pineParts.map(clean));
+  const leafMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95 });
+  const autumn = ['#3d4a25', '#4f5a29', '#6b6a2c', '#8c6a2a', '#9a4f26', '#6e3a20', '#44502a'].map((c) => new THREE.Color(c));
+  const evergreen = ['#1e2a1b', '#243220', '#2b3824'].map((c) => new THREE.Color(c));
+  const forest = (geo, list, palette, widen) => {
+    const im = new THREE.InstancedMesh(geo, leafMat, list.length * copies.length); let k = 0;
+    for (const c of copies) list.forEach(([x, z, hgt, turn, tone, lean]) => {
+      q.setFromEuler(new THREE.Euler(lean, turn, lean * 0.6));
+      mats.compose(new V3(x + c * PERIOD, -12, z), q, new V3(hgt * widen * (0.85 + tone * 0.3), hgt, hgt * widen * (0.85 + (1 - tone) * 0.3)));
+      im.setMatrixAt(k, mats); im.setColorAt(k++, palette[Math.floor(tone * palette.length) % palette.length].clone().multiplyScalar(0.8 + ((x * 7.3) % 1) * 0.4));
+    });
+    im.castShadow = true; im.receiveShadow = true; passing.add(im); return im;
+  };
+  const pines = [], broad = [];
+  trees.forEach(([x, z, h]) => (R() < 0.35 ? pines : broad).push([x, z, R() < 0.35 ? h * 1.2 : h, R() * 6.3, R(), (R() - 0.5) * 0.08]));
+  // clumps: a few small trees around each broadleaf so the woods read as stands, not dots
+  broad.slice().forEach(([x, z, h]) => { if (R() < 0.5) for (let j = 0; j < 2; j++) broad.push([x + (R() - 0.5) * 9, z + (R() - 0.5) * 9, h * (0.55 + R() * 0.4), R() * 6.3, R(), (R() - 0.5) * 0.1]); });
+  forest(broadleaf, broad, autumn, 0.95);
+  forest(pine, pines, evergreen, 0.5);
+
+  /* far ridges, hazy layers that do not move (too far for parallax) */
+  [[-1500, '#3a2f3e', '#59475a', 230, 3], [1300, '#33293a', '#4d3e50', 190, 7], [-2100, '#45384a', '#6a5566', 320, 11]].forEach(([z, low, high, top, seed]) => {
+    const g = new THREE.PlaneGeometry(7000, 1, 280, 1), pos = g.attributes.position, col = [];
+    const ridge = (x) => { let y = 0, a = 1, f = 1 / 900; for (let i = 0; i < 5; i++) { y += a * Math.sin(x * f + seed * (i + 1)) * Math.cos(x * f * 0.7 + seed); a *= 0.5; f *= 2.1; } return y; };
+    const c0 = new THREE.Color(low), c1 = new THREE.Color(high);
+    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), isTop = pos.getY(i) > 0; pos.setY(i, isTop ? top * (0.55 + 0.45 * ridge(x)) : -20); const c = isTop ? c1 : c0; col.push(c.r, c.g, c.b); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }));
+    m.position.set(0, -12, z); m.renderOrder = -0.5; group.add(m);
+  });
   // overhead wire
   for (const z of [-0.0]) { const wire = new THREE.Mesh(new THREE.BoxGeometry(1200, 0.03, 0.03), M.steel); wire.position.set(0, 6.2, z); group.add(wire); }
 
@@ -186,7 +225,7 @@ window.venueDemo = venue({
   radius: 75, maxDistance: 300, maxPolar: 1.52, nearRange: 40,
   overview: { pos: new V3(70, 62, 112), target: new V3(-4, 0, 0) },
   near: 25, far: 140, exposureNear: 0.85, exposureFar: 0.95,
-  eyeHeight: 1.12,
+  eyeHeight: 1.12, seatLens: 60, upholstery: true,
   sectionWord: 'Car', freeWord: 'Orange',
   code: 'HX',
 });
