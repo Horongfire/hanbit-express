@@ -159,6 +159,20 @@ function build(ctx) {
   for (let i = 0; i < 6; i++) { const t = i / 5; pineParts.push(lumpy(new THREE.ConeGeometry(0.42 - t * 0.3, 0.34, 10, 2), 9 + i, 0.08).rotateY(i * 1.3).translate(0, 0.32 + t * 0.62, 0)); }
   const pine = mergeGeometries(pineParts.map(clean));
   const leafMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95 });
+  leafMat.onBeforeCompile = (sh) => { // break the crowns into leaf clusters: 3D value noise on the object-space position
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+      varying vec3 vLeaf;`).replace('#include <begin_vertex>', `#include <begin_vertex>
+      vLeaf = position * 14.0;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vLeaf;
+      float lh(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      float ln(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(lh(i), lh(i + vec3(1,0,0)), f.x), mix(lh(i + vec3(0,1,0)), lh(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(lh(i + vec3(0,0,1)), lh(i + vec3(1,0,1)), f.x), mix(lh(i + vec3(0,1,1)), lh(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      float leaf = ln(vLeaf) * 0.6 + ln(vLeaf * 2.7) * 0.4;
+      diffuseColor.rgb *= 0.35 + 1.1 * smoothstep(0.2, 0.85, leaf);`);
+  };
   const autumn = ['#3d4a25', '#4f5a29', '#6b6a2c', '#8c6a2a', '#9a4f26', '#6e3a20', '#44502a'].map((c) => new THREE.Color(c));
   const evergreen = ['#1e2a1b', '#243220', '#2b3824'].map((c) => new THREE.Color(c));
   const forest = (geo, list, palette, widen) => {
