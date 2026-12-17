@@ -1,8 +1,7 @@
 /* Hallmark · shape: one film from Seoul to Busan, then the 3D seat picker (seats.html) · genre: atmospheric · theme: custom · job: book · idea: "the page is the line: scroll is the train moving south" · vibe: "golden hour on the Han, autumn viaducts, warm cabin, Busan blue hour"
- * paper: oklch(19% 0.015 255) · accent: oklch(77% 0.14 50) · display: Archivo · body: IBM Plex Sans · hero: the train crossing the Han at golden hour, the camera follows it south as you scroll · nav: wordmark, three chapters, one action · footer: two lines of honest small print · imagery: AI photographs and AI camera moves of a fictional train · signature: the route rail, Seoul to Busan, with the train marker and the clock moving with the scroll
+ * paper: oklch(19% 0.015 255) · accent: oklch(77% 0.14 50) · display: Archivo · body: IBM Plex Sans · hero: the train crossing the Han at golden hour, the camera follows it south as you scroll · nav: wordmark, three chapters, one action · footer: two lines of honest small print · imagery: AI photographs and AI camera moves of a fictional train · signature: the route inked as you scroll, Seoul to Busan: the line, its sleepers, the Han, the mountains and the sea, with the train marker and the clock
  * axes: dusk-rail/heavy-grotesk/orange-free · posture: dark, warm, single accent · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E3 S5 R3 V4 · weakest: R, the chapters share one left column on purpose so the film carries the change */
-/* Hallmark · dismissed 23 · the accent fill on .route-line span is a 1px rail, tall but never a field of colour */
 /* Hallmark · dismissed F4 · Pick your seat sits on different stretches of one pinned film and in the bar; the hero and the outro are never on screen together */
 @import url("./tokens.css");
 @import url("./base.css");
@@ -81,17 +80,27 @@ body { background: var(--color-shade); }
 .outro-name { font-family: var(--font-display); font-weight: 800; font-size: clamp(3rem, 8.5vw, 8rem); line-height: 0.9; letter-spacing: -0.035em; }
 .outro-line { color: var(--color-ink-2); font-size: var(--text-lead); }
 
-/* the route: three stops on a rail; the train marker and the fill follow the scroll */
-.route { position: absolute; right: var(--gutter); top: calc(var(--bar-h) + var(--space-xl)); bottom: calc(clamp(48px, 10svh, 112px) + 9.5rem); width: 9rem; text-shadow: 0 1px 12px var(--color-shade); margin: 0; padding: 0; list-style: none; }
-.stop { position: absolute; right: 1.5rem; top: calc(var(--at, 0) * 100%); transform: translateY(-50%); display: grid; justify-items: end; line-height: 1.2; color: var(--color-muted); transition: color var(--dur-short) var(--ease-out); }
+/* the route: an ink map. The line, its sleepers and the landmarks are drawn by journey.js
+   as the train goes; without script the three stops still read as a list */
+.route { position: absolute; right: var(--gutter); top: calc(var(--bar-h) + var(--space-xl)); bottom: calc(clamp(48px, 10svh, 112px) + 9.5rem); width: 11rem; text-shadow: 0 1px 12px var(--color-shade); margin: 0; padding: 0; list-style: none; }
+.stop { position: absolute; right: 1.5rem; top: calc(var(--at, 0) * 100%); transform: translateY(-50%); display: grid; justify-items: end; line-height: 1.2; color: var(--color-muted); transition: color var(--dur-short) var(--ease-out); z-index: 1; }
+.js .stop { right: auto; transform: translate(calc(-100% - 0.9rem), -50%); }
 .stop b { font-family: var(--font-display); font-weight: 600; font-size: var(--text-md); }
 .stop span { font-size: var(--text-sm); }
 .stop.passed { color: var(--color-ink); }
-.stop::after { content: ""; position: absolute; right: -1.5rem; top: 50%; width: 9px; height: 9px; translate: 50% -50%; border-radius: 50%; background: var(--color-shade); border: 2px solid var(--color-muted); box-sizing: border-box; transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }
-.stop.passed::after { background: var(--color-accent); border-color: var(--color-accent); }
-.route-line { position: absolute; right: 0; top: 0; bottom: 0; width: 1px; background: var(--color-rule); }
-.route-line span { position: absolute; inset: 0; background: var(--color-accent); transform-origin: top center; transform: scaleY(0); }
-.route-line i { position: absolute; left: -4px; top: 0; width: 9px; height: 22px; translate: 0 -50%; border-radius: 4px; background: var(--color-ink); box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 45%, transparent); transform: translateY(0); }
+.route-ink { position: absolute; inset: 0; pointer-events: none; }
+.route-ink svg { width: 100%; height: 100%; overflow: visible; display: block; filter: drop-shadow(0 1px 4px var(--color-shade)); }
+.ink-guide { fill: none; stroke: var(--color-rule); stroke-width: 1; stroke-dasharray: 2 5; stroke-linecap: round; }
+.ink-line { fill: none; stroke: var(--color-ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ink-line-2 { stroke-width: 0.9; opacity: 0.55; }
+.ink-tie { stroke: var(--color-ink); stroke-width: 1; stroke-linecap: round; opacity: 0; transition: opacity var(--dur-short) var(--ease-out); }
+.ink-tie.on { opacity: 0.75; }
+.ink-mark { fill: none; stroke: var(--color-ink-2); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.4s var(--ease-out); }
+.ink-mark.on { stroke-dashoffset: 0; }
+.ink-station { fill: var(--color-shade); stroke: var(--color-muted); stroke-width: 2; transition: fill var(--dur-short) var(--ease-out), stroke var(--dur-short) var(--ease-out); }
+.ink-station.passed { fill: var(--color-accent); stroke: var(--color-accent); }
+.ink-train rect { fill: var(--color-ink); stroke: var(--color-accent); stroke-width: 2; }
+@media (prefers-reduced-motion: reduce) { .ink-tie, .ink-mark, .ink-station { transition: none; } }
 
 .meter { position: absolute; right: var(--gutter); bottom: clamp(48px, 10svh, 112px); display: grid; justify-items: end; gap: var(--space-2xs); text-shadow: 0 1px 16px var(--color-shade); }
 .meter-value { font-family: var(--font-display); font-weight: 800; font-size: var(--text-counter); line-height: 1; letter-spacing: var(--tracking-display); }
@@ -111,18 +120,15 @@ body { background: var(--color-shade); }
   .js .cue-chapter { transform: translateY(14px); }
   .js .cue-chapter.on { transform: none; }
   .facts { gap: var(--space-lg); }
-  /* on a phone the route runs across the top, under the bar */
+  /* on a phone the route runs across the top, under the bar, labels under their dots */
   .route { left: var(--gutter); right: var(--gutter); top: calc(var(--bar-h) + var(--space-sm)); bottom: auto; width: auto; height: 3.2rem; }
   .stop { right: auto; top: 1rem; left: calc(var(--at, 0) * 100%); transform: translateX(calc(var(--at, 0) * -100%)); justify-items: start; }
-  .stop[data-at="1"] { justify-items: end; }
-  .stop[data-at="0.389"] { justify-items: center; }
+  .js .stop { transform: translate(-50%, 0.8rem); justify-items: center; }
+  .js .stop[data-at="0"] { transform: translate(-0.3rem, 0.8rem); justify-items: start; }
+  .js .stop[data-at="1"] { transform: translate(calc(-100% + 0.3rem), 0.8rem); justify-items: end; }
   .stop b { font-size: var(--text-sm); }
   .stop span { font-size: var(--text-xs); }
-  .stop::after { right: auto; left: calc(var(--at, 0) * 100%); top: -1rem; translate: -50% -50%; }
-  .route-line { left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 1px; }
-  .route-line span { transform-origin: left center; transform: scaleX(0); }
-  .route-line i { left: 0; top: -4px; width: 22px; height: 9px; translate: -50% 0; }
-  .meter { top: calc(var(--bar-h) + 4.4rem); bottom: auto; right: var(--gutter); }
+  .meter { top: calc(var(--bar-h) + 5.4rem); bottom: auto; right: var(--gutter); }
   .meter-value { font-size: var(--text-2xl); }
   .cue-hero { right: var(--gutter); }
 }
