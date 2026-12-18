@@ -107,8 +107,8 @@ body { background: var(--color-shade); }
 @media (prefers-reduced-motion: reduce) { .ink-tie, .ink-mark, .ink-station { transition: none; } }
 
 /* departure board: one tile per letter, a hairline across the middle like a split flap */
-.board { position: absolute; left: var(--gutter); top: calc(var(--bar-h) + var(--space-lg)); display: grid; gap: 4px; font-family: var(--font-mono); font-weight: 500; font-size: var(--text-lg); line-height: 1; color: var(--color-flap-ink); }
-.board-row { display: flex; gap: 2px; margin: 0; }
+.board { position: absolute; left: var(--gutter); top: calc(var(--bar-h) + var(--space-lg)); display: grid; gap: var(--space-2xs); font-family: var(--font-mono); font-weight: 500; font-size: var(--text-lg); line-height: 1; color: var(--color-flap-ink); }
+.board-row { display: flex; gap: var(--space-3xs); margin: 0; }
 .flap { position: relative; display: grid; place-items: center; width: 1.18em; height: 1.6em; border-radius: 3px; background: var(--color-flap); }
 .flap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--color-flap-line); }
 .flap.spin { color: var(--color-accent); }
