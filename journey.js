@@ -140,10 +140,40 @@
     geo.train.setAttribute('transform', `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)}) rotate(${(q.ang * 180 / Math.PI).toFixed(1)})`);
   }
 
+  /* ---------- the departure board ----------
+     Each row is a fixed run of letter tiles. When the text changes, the
+     tiles that change spin through random letters and settle one after
+     another from the left, like a split-flap board. */
+  const board = [...document.querySelectorAll('.board-row')];
+  const W_ROW = 20, GLYPHS = 'ABCDEFGHIJKLMNOPRSTUVWXYZ0123456789:';
+  const reduceMo = matchMedia('(prefers-reduced-motion: reduce)');
+  const tiles = board.map((row) => Array.from({ length: W_ROW }, () => { const t = document.createElement('span'); t.className = 'flap'; t.textContent = ' '; row.appendChild(t); return t; }));
+  const shown = board.map(() => ' '.repeat(W_ROW)), timers = board.map(() => []);
+  function flip(r, text) {
+    text = text.toUpperCase().padEnd(W_ROW).slice(0, W_ROW);
+    if (text === shown[r]) return;
+    timers[r].forEach(clearInterval); timers[r] = [];
+    shown[r] = text;
+    tiles[r].forEach((t, i) => {
+      const goal = text[i];
+      if (reduceMo.matches || t.textContent === goal) { t.textContent = goal; t.classList.remove('spin'); return; }
+      let n = 5 + Math.round(i * 1.1 + Math.random() * 3);
+      t.classList.add('spin');
+      const id = setInterval(() => {
+        if (--n <= 0) { clearInterval(id); t.textContent = goal; t.classList.remove('spin'); return; }
+        t.textContent = GLYPHS[(Math.random() * GLYPHS.length) | 0];
+      }, 42);
+      timers[r].push(id);
+    });
+  }
+  // the second row follows the journey
+  const statusAt = (q) => q < 0.02 ? 'BOARDING  PLATFORM 7' : q < 0.389 ? 'NEXT DAEJEON  18:41' : q < 0.98 ? 'NEXT BUSAN    20:17' : 'ARRIVED BUSAN 20:17';
+  setTimeout(() => { flip(0, '17:40  KTX 101 BUSAN'); setTimeout(() => flip(1, statusAt(p)), 450); }, 600);
+
   let p = 0;
   const rebuild = () => { build(); paint(p); };
   rebuild();
   new ResizeObserver(rebuild).observe(route);
   phone.addEventListener('change', rebuild);
-  if (window.film) window.film.on((pos) => { p = clamp(pos / total, 0, 1); paint(p); });
+  if (window.film) window.film.on((pos) => { p = clamp(pos / total, 0, 1); paint(p); if (shown[1].trim()) flip(1, statusAt(p)); });
 })();

@@ -22,6 +22,10 @@
   --color-focus: oklch(77% 0.14 50);
   --font-display: "Archivo", system-ui, sans-serif;
   --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-flap: oklch(14% 0.01 255 / 0.86);
+  --color-flap-line: oklch(0% 0 0 / 0.55);
+  --color-flap-ink: oklch(92% 0.02 85);
 }
 
 /* the route film cross-fades into the seat picker */
@@ -102,6 +106,13 @@ body { background: var(--color-shade); }
 .ink-train rect { fill: var(--color-ink); stroke: var(--color-accent); stroke-width: 2; }
 @media (prefers-reduced-motion: reduce) { .ink-tie, .ink-mark, .ink-station { transition: none; } }
 
+/* departure board: one tile per letter, a hairline across the middle like a split flap */
+.board { position: absolute; left: var(--gutter); top: calc(var(--bar-h) + var(--space-lg)); display: grid; gap: 4px; font-family: var(--font-mono); font-weight: 500; font-size: var(--text-lg); line-height: 1; color: var(--color-flap-ink); }
+.board-row { display: flex; gap: 2px; margin: 0; }
+.flap { position: relative; display: grid; place-items: center; width: 1.18em; height: 1.6em; border-radius: 3px; background: var(--color-flap); }
+.flap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--color-flap-line); }
+.flap.spin { color: var(--color-accent); }
+.board-status .flap { color: var(--color-accent); }
 .meter { position: absolute; right: var(--gutter); bottom: clamp(48px, 10svh, 112px); display: grid; justify-items: end; gap: var(--space-2xs); text-shadow: 0 1px 16px var(--color-shade); }
 .meter-value { font-family: var(--font-display); font-weight: 800; font-size: var(--text-counter); line-height: 1; letter-spacing: var(--tracking-display); }
 .meter-label { font-size: var(--text-sm); color: var(--color-muted); }
@@ -111,6 +122,8 @@ body { background: var(--color-shade); }
 .foot a:hover { text-decoration-color: currentColor; }
 
 @media (max-width: 48rem) {
+  .board { top: calc(var(--bar-h) + 9.5rem); font-size: 0.8125rem; }
+  .flap { width: 1.1em; }
   :root { --bar-h: 60px; }
   .bar { gap: var(--space-md); }
   .bar-nav, .cue-aside { display: none; }
