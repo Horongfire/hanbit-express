@@ -84,7 +84,7 @@ body { background: var(--color-shade); }
 .outro-name { font-family: var(--font-display); font-weight: 800; font-size: clamp(3rem, 8.5vw, 8rem); line-height: 0.9; letter-spacing: -0.035em; }
 .outro-line { color: var(--color-ink-2); font-size: var(--text-lead); }
 /* the closing words sit over the bay, above the table: nobody writes on the food */
-.cue-over { top: 21%; gap: var(--space-sm); }
+.cue-over { top: max(24%, 11.6rem); gap: var(--space-sm); }
 .js .cue-over { transform: translateY(14px); }
 .js .cue-over.on { transform: none; }
 .cue-over .outro-name { font-size: clamp(2.6rem, 5.6vw, 5.6rem); }
