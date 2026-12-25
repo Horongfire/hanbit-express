@@ -15,7 +15,9 @@
   /* ---------- the route: 17:40 in Seoul to 20:17 in Busan over the whole film ---------- */
   const plan = JSON.parse($('#filmPlan').textContent);
   const total = plan.reduce((n, s) => n + s.len, 0);
-  const DEPART = 17 * 60 + 40, ARRIVE = 20 * 60 + 17, KM = 417;
+  // the train is in Busan at the end of 'arrive'; what comes after is the evening
+  const ride = plan.slice(0, plan.findIndex((s) => s.id === 'arrive') + 1).reduce((n, s) => n + s.len, 0);
+  const DEPART = 17 * 60 + 40, ARRIVE = 20 * 60 + 17, TABLE = 20 * 60 + 45, KM = 417;
   const stops = [...document.querySelectorAll('.stop')];
   stops.forEach((el) => el.style.setProperty('--at', el.dataset.at));
   const clock = $('#clock'), km = $('#km'), route = $('.route'), svg = $('#routeInk');
@@ -29,7 +31,7 @@
      Seoul to Busan, u is the sideways swing of the line. */
   const LINE = [[0, 0.15], [0.07, 0.05], [0.2, 0.3], [0.32, 0.22], [0.389, 0.34], [0.5, 0.58], [0.62, 0.46], [0.74, 0.74], [0.86, 0.66], [1, 0.95]];
   const STATION_T = [0, 0.389, 1];
-  let geo = null, drawn = -1;
+  let geo = null, drawn = -1, late = 0;
 
   // a little seeded wobble so the two ink strokes never sit exactly on each other
   const rand = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -121,7 +123,7 @@
   }
 
   function paint(p) {
-    const min = Math.round(DEPART + (ARRIVE - DEPART) * p);
+    const min = Math.round(DEPART + (ARRIVE - DEPART) * p + (TABLE - ARRIVE) * late);
     clock.textContent = `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
     km.textContent = Math.round(KM * p);
     stops.forEach((st, i) => {
@@ -167,13 +169,13 @@
     });
   }
   // the second row follows the journey
-  const statusAt = (q) => q < 0.02 ? 'BOARDING  PLATFORM 7' : q < 0.389 ? 'NEXT DAEJEON  18:41' : q < 0.98 ? 'NEXT BUSAN    20:17' : 'ARRIVED BUSAN 20:17';
-  setTimeout(() => { flip(0, '17:40  KTX 101 BUSAN'); setTimeout(() => flip(1, statusAt(p)), 450); }, 600);
+  const statusAt = (q) => q < 0.02 ? 'BOARDING  PLATFORM 7' : q < 0.389 ? 'NEXT DAEJEON  18:41' : q < 0.98 ? 'NEXT BUSAN    20:17' : late < 0.62 ? 'ARRIVED BUSAN 20:17' : 'TABLE FOR TWO 20:45';
+  setTimeout(() => { flip(0, '17:40  HBX 101 BUSAN'); setTimeout(() => flip(1, statusAt(p)), 450); }, 600);
 
   let p = 0;
   const rebuild = () => { build(); paint(p); };
   rebuild();
   new ResizeObserver(rebuild).observe(route);
   phone.addEventListener('change', rebuild);
-  if (window.film) window.film.on((pos) => { p = clamp(pos / total, 0, 1); paint(p); if (shown[1].trim()) flip(1, statusAt(p)); });
+  if (window.film) window.film.on((pos) => { p = clamp(pos / ride, 0, 1); late = clamp((pos - ride) / (total - ride), 0, 1); paint(p); if (shown[1].trim()) flip(1, statusAt(p)); });
 })();

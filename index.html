@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hanbit Express, Seoul to Busan</title>
-<meta name="description" content="Ride the 5:40 pm from Seoul to Busan in one scroll: over the Han, through the autumn hills, into car 3 and your window seat. Then pick the seat in 3D. A concept by Perigee.">
+<meta name="description" content="Ride the 5:40 pm from Seoul to Busan in one scroll: over the Han, through the autumn hills, into car 3 and your window seat, out along the harbour to dinner. Then pick the seat in 3D. A concept by Perigee.">
 <meta name="theme-color" content="#1c1a22">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,14 +20,15 @@
   <nav class="bar-nav" aria-label="Chapters">
     <button type="button" class="bar-link" data-go="country">The line</button>
     <button type="button" class="bar-link" data-go="dive">Car 3</button>
-    <button type="button" class="bar-link" data-go="arrive">Busan</button>
+    <button type="button" class="bar-link" data-go="bay">Busan</button>
+    <button type="button" class="bar-link" data-go="terrace">Dinner</button>
   </nav>
   <a class="btn btn-small" href="seats.html">Pick your seat</a>
 </header>
 
 <main id="top">
-  <!-- one film: Seoul over the Han, the autumn viaducts, into car 3, the window seat, Busan at night -->
-  <section class="film" aria-label="The 5:40 pm from Seoul to Busan, from the Han River bridge into a window seat and on to Busan at night">
+  <!-- one film: Seoul over the Han, the autumn viaducts, into car 3, the window seat, Busan at night, dinner by the water -->
+  <section class="film" aria-label="The 5:40 pm from Seoul to Busan, from the Han River bridge through the hills into a window seat, on to Busan at night and to a table by the harbour">
     <div class="film-stage">
       <img class="film-still" src="assets/depart.webp" alt="A white high-speed train with an orange stripe crossing a steel bridge over the Han River at golden hour, Seoul behind it" width="1344" height="752">
       <canvas class="film-canvas" aria-hidden="true"></canvas>
@@ -39,6 +40,11 @@
         <a class="btn" href="seats.html">Pick your seat</a>
       </div>
       <p class="cue cue-aside" data-seg="depart" data-from="0.45" data-to="1">Over the Han, three minutes out.</p>
+
+      <div class="cue cue-chapter cue-left" data-seg="hills" data-from="0.3" data-to="0.86">
+        <h2 class="chapter-head">First the river, then the rice.</h2>
+        <p class="chapter-line">The towers thin out behind the last car, the terraces start, and the train leans into the hills.</p>
+      </div>
 
       <div class="cue cue-chapter cue-left" data-seg="country" data-from="0.12" data-to="1">
         <h2 class="chapter-head">305 km/h through the maples.</h2>
@@ -60,9 +66,23 @@
         </dl>
       </div>
 
-      <div class="cue cue-outro" data-seg="arrive" data-from="0.5" data-to="1">
-        <p class="outro-name">Busan, 8:17 pm.</p>
-        <p class="outro-line">Standard from $46, first class from $72.</p>
+      <p class="cue cue-aside" data-seg="window" data-from="0.5" data-to="1">The light goes somewhere after Daegu.</p>
+
+      <div class="cue cue-chapter cue-left" data-seg="bay" data-from="0.18" data-to="0.62">
+        <h2 class="chapter-head">The sea, all at once.</h2>
+        <p class="chapter-line">The line comes out of the trees above the harbour, and everybody looks up from their phones.</p>
+      </div>
+
+      <p class="cue cue-aside" data-seg="arrive" data-from="0.4" data-to="1">Busan, 8:17 pm. On time.</p>
+
+      <div class="cue cue-chapter cue-left" data-seg="harbour" data-from="0.3" data-to="0.92">
+        <h2 class="chapter-head">Off the train, down to the water.</h2>
+        <p class="chapter-line">The harbour tables are ten minutes on foot from the platform.</p>
+      </div>
+
+      <div class="cue cue-outro cue-over" data-seg="terrace" data-from="0.74" data-to="1">
+        <p class="outro-name">By dinner, as we said.</p>
+        <p class="outro-line">Standard from $46, first class from $72. The stew is extra.</p>
         <a class="btn btn-big" href="seats.html">Pick your seat in 3D</a>
       </div>
 
@@ -89,11 +109,16 @@
 
   <script type="application/json" id="filmPlan">
   [
-    {"id": "depart", "seq": "depart", "n": 61, "len": 2.4, "focus": [0.55, 0.6], "fade": 0.22, "tall": [0.315, 0.835]},
-    {"id": "country", "seq": "country", "n": 61, "len": 2.6, "focus": [0.5, 0.55], "tall": [0.265, 0.785]},
-    {"id": "dive", "seq": "dive", "n": 61, "len": 2.4, "focus": [0.55, 0.5], "tall": [0.265, 0.785]},
-    {"id": "seat", "seq": "seat", "n": 61, "len": 2.4, "focus": [0.5, 0.62], "fade": 0.2, "tall": [0.265, 0.855]},
-    {"id": "arrive", "seq": "arrive", "n": 61, "len": 2.6, "focus": [0.62, 0.5], "tall": [0.265, 0.855]}
+    {"id": "depart", "seq": "depart", "n": 61, "len": 2.6, "focus": [0.55, 0.6], "tall": [0.315, 0.835]},
+    {"id": "hills", "seq": "hills", "n": 93, "len": 3.4, "focus": [0.6, 0.5], "tall": [0.265, 0.835]},
+    {"id": "country", "seq": "country", "n": 61, "len": 2.8, "focus": [0.5, 0.55], "tall": [0.265, 0.785]},
+    {"id": "dive", "seq": "dive", "n": 61, "len": 2.6, "focus": [0.55, 0.5], "tall": [0.265, 0.785]},
+    {"id": "seat", "seq": "seat", "n": 61, "len": 2.6, "focus": [0.5, 0.62], "tall": [0.265, 0.855]},
+    {"id": "window", "seq": "window", "n": 61, "len": 2.6, "focus": [0.62, 0.5], "tall": [0.265, 0.855]},
+    {"id": "bay", "seq": "bay", "n": 79, "len": 3.2, "focus": [0.5, 0.62], "tall": [0.265, 0.855]},
+    {"id": "arrive", "seq": "arrive", "n": 61, "len": 2.6, "focus": [0.62, 0.5], "tall": [0.265, 0.855]},
+    {"id": "harbour", "seq": "harbour", "n": 55, "len": 2.2, "focus": [0.5, 0.35], "tall": [0.115, 0.735]},
+    {"id": "terrace", "seq": "terrace", "n": 95, "len": 3.8, "focus": [0.35, 0.5], "tall": [0.115, 0.735]}
   ]
   </script>
 </main>
